@@ -92,26 +92,19 @@ CREATE TABLE leaderboard (
 ## 🚀 Compilazione ed Esecuzione
 
 ### Prerequisiti
-- **JDK 17+** (testato e compatibile con OpenJDK 21 e 25 LTS).
-- Il driver `sqlite-jdbc.jar` è incluso nella cartella `lib/`.
+- **JDK 25+**.
+- **Maven 3.9+**.
 
-### Avvio rapido su Windows (Batch script)
+### Compilazione e avvio con Maven
 ```bash
-build_and_run.bat
+mvn clean javafx:run
 ```
+
+Maven scarica automaticamente JavaFX e SQLite JDBC; non è necessario usare la cartella `lib/`.
 
 ### Esecuzione della Suite di Test Algoritmici Integrati
 ```bash
-build_and_run.bat --test
-```
-
-### Compilazione manuale con `javac`
-```bash
-# Compilazione
-javac -encoding UTF-8 -cp "lib/sqlite-jdbc.jar" -d bin src/it/fabiozanetti/sudoku/**/*.java src/it/fabiozanetti/sudoku/*.java
-
-# Esecuzione
-java -cp "bin;lib/sqlite-jdbc.jar" it.fabiozanetti.sudoku.SudokuApp
+mvn javafx:run -Djavafx.args=--test
 ```
 
 ---
