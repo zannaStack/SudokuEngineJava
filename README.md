@@ -1,33 +1,24 @@
-# 🧩 Sudoku Engine & Game Backend (Java + SQLite)
+# Sudoku Engine (Java + JavaFX + SQLite)
 
-> Engine computazionale in Java per la generazione e risoluzione deterministica di puzzle Sudoku con garanzia di soluzione unica, architettura a oggetti (OOP) con Design Pattern e persistenza su database relazionale SQL.
+Motore e gioco Sudoku scritto in Java: genera schemi con soluzione unica garantita, li risolve con backtracking MRV e salva partite, mosse e classifica su SQLite.
 
----
+## Come è strutturato
+Il progetto è diviso in quattro package (`model`, `controller`, `persistenceDB`, `ui`):
+- **Risolutore (`SudokuSolver`, `BacktrackingSolver`)**: usa lo Strategy Pattern per separare la griglia dall'algoritmo di risoluzione (backtracking con euristica Minimum Remaining Values).
+- **Cronologia mosse (`Move`)**: ogni mossa memorizza cella, valore precedente e nuovo valore, permettendo undo e redo illimitati.
+- **Persistenza (`DatabaseManager`, `GameRepository`)**: salva sessioni, storico mosse e leaderboard su SQLite tramite JDBC e `PreparedStatement`.
+- **Interfaccia (`SudokuGUI`, `SudokuCLI`, `SudokuController`)**: supporta sia l'interfaccia grafica in JavaFX sia la modalità da terminale.
 
-## 🎯 Panoramica e Obiettivi di Progetto
+## Come genera i puzzle
+1. Riempie casualmente i tre blocchi 3x3 sulla diagonale principale (indipendenti tra loro).
+2. Risolve il resto della griglia con backtracking casuale per ottenere una griglia completa valida.
+3. Rimuove le celle una alla volta in ordine casuale fino al target della difficoltà scelta (`Facile` ~40 indizi, `Medio` ~33, `Difficile` ~27, `Esperto` ~22).
+4. Dopo ogni rimozione verifica con `countSolutions(grid, limit=2)` che la soluzione resti unica; se compaiono più soluzioni, ripristina il valore.
 
-Il progetto nasce per dimostrare la padronanza di:
-1. **Algoritmi & Constraint Satisfaction**: Risoluzione rapida tramite **Backtracking con euristica MRV (Minimum Remaining Values)** e verifica formale dell'**unicità della soluzione** durante la fase di scavo degli indizi.
-2. **Architettura Orientata agli Oggetti (OOP)**: Struttura a livelli disaccoppiati (Model, Solver, Generator, Repository, Service, CLI) con applicazione di design pattern notevoli.
-3. **Persistenza su Database SQL**: Layer relazionale basato su **SQLite via JDBC** per salvare sessioni di gioco attive, cronologia delle mosse e record nella leaderboard.
-
----
-
-## 🏗️ Architettura e Design Pattern Utilizzati
-
-- **Strategy Pattern (`SudokuSolver`)**: Permette di disaccoppiare la logica della griglia dall'algoritmo di risoluzione (Brute-force, MRV Backtracking, o futuri algoritmi DLX / Exact Cover).
-- **Command Pattern (`Move` / Undo-Redo Stacks)**: Ogni azione dell'utente è incapsulata in un oggetto che memorizza coordinate, vecchio e nuovo valore, consentendo annullamento e ripristino illimitato delle mosse a runtime.
-- **DAO & Repository Pattern (`GameRepository`, `DatabaseManager`)**: Separazione totale tra entità di business e query SQL con Prepared Statements e prevenzione di SQL Injection.
-- **Layered Architecture**: `CLI / Controller` ➔ `SudokuGameService` ➔ `Model / Repository`.
-
----
-
-## 🗄️ Modello Dati Relazionale (SQL)
-
-Il database SQLite integrato (`sudoku.db`) viene creato e migrato automaticamente all'avvio con il seguente schema:
+## Schema del database (`sudoku.db`)
+Il file SQLite viene creato automaticamente al primo avvio con quattro tabelle:
 
 ```sql
--- Schema e Soluzione dei Puzzle generati
 CREATE TABLE puzzles (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     puzzle_data TEXT NOT NULL,
@@ -36,7 +27,6 @@ CREATE TABLE puzzles (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
--- Sessioni di gioco salvate (supporta ripresa partita)
 CREATE TABLE game_sessions (
     session_id TEXT PRIMARY KEY,
     player_name TEXT NOT NULL,
@@ -50,7 +40,6 @@ CREATE TABLE game_sessions (
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
--- Storico analitico delle mosse
 CREATE TABLE moves (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     session_id TEXT NOT NULL,
@@ -63,7 +52,6 @@ CREATE TABLE moves (
     FOREIGN KEY (session_id) REFERENCES game_sessions(session_id)
 );
 
--- Classifica tempi e record
 CREATE TABLE leaderboard (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     player_name TEXT NOT NULL,
@@ -74,52 +62,22 @@ CREATE TABLE leaderboard (
 );
 ```
 
----
+## Compilazione ed esecuzione
+Richiede **JDK 21+** e **Maven 3.9+**.
 
-## ⚙️ Algoritmo di Generazione a Difficoltà Graduata
-
-1. Generazione di una griglia completa valida partendo dal riempimento casuale delle tre sottomatrici diagonali indipendenti (che non interferiscono tra loro per costruzione).
-2. Risoluzione della griglia restante tramite backtracking casuale per ottenere la griglia completa (soluzione ground-truth).
-3. Selezione del target di indizi da lasciare in base alla difficoltà:
-   - **Facile**: ~40 indizi (38-45)
-   - **Medio**: ~33 indizi (30-36)
-   - **Difficile**: ~27 indizi (25-29)
-   - **Esperto**: ~22 indizi (21-24)
-4. Scavo delle celle in ordine casuale: per ogni cella rimossa, l'algoritmo esegue `countSolutions(grid, limit=2)`. Se la rimozione porta a due o più soluzioni possibili, il valore viene immediatamente ripristinato, garantendo che ogni schema generato abbia **una e una sola soluzione valida**.
-
----
-
-## 🚀 Compilazione ed Esecuzione
-
-### Prerequisiti
-- **JDK 21+**.
-- **Maven 3.9+**.
-
-### Compilazione e avvio con Maven
 ```bash
+# Avvia l'applicazione JavaFX (Maven scarica automaticamente JavaFX e SQLite JDBC)
 mvn clean javafx:run
-```
 
-Maven scarica automaticamente JavaFX e SQLite JDBC; non è necessario usare la cartella `lib/`.
-
-### Esecuzione della Suite di Test Algoritmici Integrati
-```bash
+# Esegue i test algoritmici integrati
 mvn javafx:run -Djavafx.args=--test
 ```
 
----
+## Comandi in modalità CLI
+- `m <riga> <colonna> <valore>`: inserisce un numero (`0` cancella)
+- `u` / `r`: undo e redo dell'ultima mossa
+- `h`: suggerimento sulla cella più vincolata
+- `s`: salva la partita su SQLite ed esce
 
-## 🎮 Comandi durante la Partita
-- `m <riga> <colonna> <valore>`: Inserisce un numero (es. `m 2 4 7` inserisce 7 alla riga 2, colonna 4; valore 0 cancella).
-- `u`: Annulla l'ultima mossa (Undo).
-- `r`: Ripristina l'ultima mossa annullata (Redo).
-- `h`: Richiede un suggerimento intelligente (Hint calcolato sulla cella più vincolata).
-- `s`: Salva lo stato su SQLite ed esce al menu principale.
-
----
-
-## 👤 Autore
-**Fabio Zanetti**  
-Studente di Ingegneria Informatica @ Università di Bologna  
-- Portfolio: [fabiozanetti.it](https://fabiozanetti-it.vercel.app)  
-- GitHub: [@zannaStack](https://github.com/zannaStack)
+## Autore
+Fabio Zanetti — [fabiozanetti.it](https://www.fabiozanetti.it) · [GitHub](https://github.com/zannaStack)
