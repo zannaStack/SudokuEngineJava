@@ -1,6 +1,8 @@
 # Build output
 bin/
+target/
 *.class
+*.launch
 
 # Native libraries
 lib/*.dll
