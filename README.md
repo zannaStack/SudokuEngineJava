@@ -92,7 +92,7 @@ CREATE TABLE leaderboard (
 ## 🚀 Compilazione ed Esecuzione
 
 ### Prerequisiti
-- **JDK 25+**.
+- **JDK 21+**.
 - **Maven 3.9+**.
 
 ### Compilazione e avvio con Maven
